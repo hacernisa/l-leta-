@@ -1,0 +1,9 @@
+{
+  "name": "Odunpazarı Hafıza Atlası",
+  "short_name": "Hafıza Atlası",
+  "lang": "tr",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#f7f3f8",
+  "theme_color": "#800080"
+}

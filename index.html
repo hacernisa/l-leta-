@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Odunpazarı Hafıza Atlası — Etkileşimli Kültürel Miras Platformu</title>
+  <meta name="theme-color" content="#800080" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg: #f7f3f8;
+      --surface: #ffffff;
+      --surface-alt: #f0e8f3;
+      --ink: #241a29;
+      --muted: #655b6b;
+      --accent: #800080;
+      --accent-2: #56305f;
+      --border: #ded0e2;
+      --radius: 14px;
+      --shadow: 0 10px 30px rgba(29, 36, 43, 0.07);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(247, 243, 248, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    nav a {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 0.92rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+
+    nav a:hover {
+      background: var(--surface-alt);
+      color: var(--ink);
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+      display: grid;
+      gap: 36px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #3f1746 0%, #800080 100%);
+      color: #fff;
+      border-radius: 22px;
+      padding: 36px;
+      box-shadow: var(--shadow);
+      display: grid;
+      gap: 18px;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badge {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.7rem, 3.4vw, 2.6rem);
+      line-height: 1.2;
+    }
+
+    .hero p {
+      max-width: 780px;
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .notice {
+      background: #fff7e6;
+      border: 1px solid #e6c584;
+      color: #6b4c12;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      font-size: 0.9rem;
+    }
+
+    section h2 {
+      font-size: 1.45rem;
+      margin-bottom: 6px;
+    }
+
+    .section-sub {
+      color: var(--muted);
+      margin-bottom: 16px;
+      font-size: 0.95rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 18px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card > ul { padding-left: 22px; }
+    .card > ul li + li { margin-top: 5px; }
+
+    .map-canvas {
+      position: relative;
+      height: 390px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #e9e2d5;
+    }
+
+    .leaflet-map {
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .map-marker {
+      width: 18px;
+      height: 18px;
+      border: 3px solid #fff;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 2px 8px rgba(36, 26, 41, 0.45);
+    }
+
+    .map-source {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .detail-box h3 { margin-bottom: 6px; }
+    .meta { font-size: 0.85rem; color: var(--muted); margin-bottom: 10px; }
+
+    .craft-card h3 { margin-bottom: 6px; color: var(--accent); }
+    .story-item { border-left: 3px solid var(--accent-2); padding-left: 14px; }
+    .story-item + .story-item { margin-top: 14px; }
+
+    canvas { display: block; width: 100%; height: 240px; }
+
+    .data-state {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .question-list {
+      display: grid;
+      gap: 10px;
+      padding-left: 22px;
+    }
+
+    .question-list li { padding-left: 4px; }
+
+    .status-label {
+      display: inline-block;
+      margin-bottom: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      color: var(--accent);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .route-step a { color: var(--accent); }
+
+    .route-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .route-step {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--surface-alt);
+    }
+
+    .research-block {
+      display: grid;
+      gap: 12px;
+    }
+
+    .research-block + .research-block { margin-top: 16px; }
+
+    .research-block h3 {
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .research-block h4 { margin: 12px 0 4px; }
+
+    .research-block ul,
+    .research-block ol {
+      padding-left: 22px;
+    }
+
+    .research-block li + li { margin-top: 5px; }
+
+    .research-callout {
+      padding: 12px 14px;
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      background: var(--surface-alt);
+    }
+
+    details.research-block {
+      padding: 16px 18px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    details.research-block summary {
+      color: var(--accent);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .step-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--accent-2);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 24px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    @media (max-width: 860px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-wrap">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>Odunpazarı Hafıza Atlası</span>
+      </div>
+      <nav>
+        <a href="#harita">Harita</a>
+        <a href="#zanaatlar">Zanaatlar</a>
+        <a href="#arastirma">Araştırma Planı</a>
+        <a href="#sozlu-tarih">Sözlü Tarih</a>
+        <a href="#anket">Anket</a>
+        <a href="#analiz">Analiz</a>
+        <a href="#rota">Miras Rotası</a>
+        <a href="#etik">Etik ve Künye</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="badge-row">
+        <span class="badge">TÜBİTAK 2204-A • Coğrafya</span>
+        <span class="badge">Somut Olmayan Kültürel Miras</span>
+        <span class="badge">CBS + Sözlü Tarih + Anket</span>
+      </div>
+      <h1>Odunpazarı’nın Mekânsal Hafızası: Lületaşı Ustaları ve Kaybolmaya Yüz Tutan Zanaatların CBS ile Analizi</h1>
+      <p>
+        Eskişehir Odunpazarı'ndaki geleneksel zanaatların mekânsal değişimini; doğrulanmış CBS verileri,
+        izinli sözlü tarih görüşmeleri ve anonim anket sonuçlarıyla görünür kılacak araştırma platformu.
+      </p>
+    </section>
+
+    <div class="notice">
+      <strong>Veri ve etik notu:</strong> Haritadaki işaretler yalnızca OpenStreetMap'te kayıtlı kamusal referans yerleridir;
+      proje saha araştırmasının atölye veya maden konumları değildir. Araştırma bulguları, görüşmeler ve analizler gerçek
+      veriler sağlanana kadar eklenmeyecektir. QR bilgi noktaları resmî coğrafi işaret sertifikası yerine geçmez.
+    </div>
+
+    <section aria-labelledby="durum-baslik">
+      <h2 id="durum-baslik">Proje içerik durumu</h2>
+      <p class="section-sub">Bu prototipte çalışan arayüzü, hazırlık içeriklerini ve araştırma verisi bekleyen modülleri birbirinden ayırıyoruz.</p>
+      <div class="grid-3">
+        <article class="card">
+          <span class="status-label">Hazır</span>
+          <ul>
+            <li>Mobil uyumlu web sayfası ve mor renk teması.</li>
+            <li>OpenStreetMap haritası ve iki kamusal referans kaydı.</li>
+            <li>Proje planı, yöntem, soru taslakları ve etik bilgilendirme.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <span class="status-label">Araştırma verisi bekliyor</span>
+          <ul>
+            <li>Doğrulanmış tarihsel/güncel atölye ve çıkarım sahası konumları.</li>
+            <li>İzinli sözlü tarih kayıtları ve gerçek anket yanıtları.</li>
+            <li>QGIS katman kaynakları, analiz bulguları ve bilimsel kaynakça.</li>
+            <li>Saha ekibince doğrulanmış kültürel miras rotası.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <span class="status-label">Henüz geliştirilmedi</span>
+          <ul>
+            <li>Görüşme/anket dosyası yükleme ve arşiv yönetimi.</li>
+            <li>CSV veya GeoJSON içe/dışa aktarma ve araştırma paneli.</li>
+            <li>QR kod üretimi ve gerçek verilerle çalışan filtreli analizler.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="harita">
+      <h2>1. Etkileşimli Harita ve Tarihsel Karşılaştırma</h2>
+      <p class="section-sub">Gerçek OpenStreetMap taban haritasında kamusal kültürel referans noktaları gösterilir. Araştırma atölyeleri ve çıkarım sahaları doğrulanmış veri sağlanana kadar eklenmez.</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="map-canvas"><div class="leaflet-map" id="mapCanvas" aria-label="Odunpazarı kültürel referans noktalarının etkileşimli haritası"></div></div>
+          <p class="map-source">Harita: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap katkıda bulunanlar</a>. İşaretler, OSM'de kayıtlı kamusal referans yerleridir; saha araştırması bulgusu veya atölye konumu değildir.</p>
+        </div>
+
+        <div class="card detail-box" id="detailBox">
+          <h3>Haritadaki kamusal referans noktaları</h3>
+          <p class="meta">Bu yerler yön bulma ve kültürel bağlam içindir; zanaat atölyesi ya da çıkarım sahası olarak değerlendirilmemelidir.</p>
+          <ul>
+            <li>Atlıhan El Sanatları Çarşısı</li>
+            <li>Odunpazarı Evleri (Kemal Zeytinoğlu Caddesi kaydı)</li>
+          </ul>
+          <p class="map-source">Kaynak kayıtları: <a href="https://www.openstreetmap.org/node/11958098969" target="_blank" rel="noopener noreferrer">Atlıhan</a> · <a href="https://www.openstreetmap.org/node/5298913021" target="_blank" rel="noopener noreferrer">Odunpazarı Evleri</a>. Koordinatlar OSM kayıtlarından alınmıştır; saha çalışması öncesi danışman tarafından kontrol edilmelidir.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="zanaatlar">
+      <h2>2. Zanaat Bilgi Kartları</h2>
+      <p class="section-sub">Yönergede öne çıkan geleneksel meslekler ve mekânsal bağlamları.</p>
+      <div class="grid-3">
+        <article class="card craft-card">
+          <h3>Lületaşı İşçiliği</h3>
+          <p>Sepiyolit özellikli Eskişehir lületaşının çıkarım sahalarından atölye üretimine ve vitrin satışına uzanan dönüşümü.</p>
+        </article>
+        <article class="card craft-card">
+          <h3>Bakırcılık ve Kalaycılık</h3>
+          <p>Geçmiş ve güncel atölye dağılımı, üretim ve satış işlevleri ile olası mekânsal dönüşüm araştırmada incelenecektir.</p>
+        </article>
+        <article class="card craft-card">
+          <h3>Keçecilik</h3>
+          <p>Geleneksel üretim, usta-çırak aktarımı ve kültürel süreklilik saha verileri ve kaynaklarla araştırılacaktır.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="arastirma">
+      <h2>3. Araştırma Planı ve Proje Bilgileri</h2>
+      <p class="section-sub">Bu bölüm, paylaşılan TÜBİTAK proje yönergesindeki araştırma çerçevesini aktarır. Planlanan çalışmalar, tamamlanmış bulgu olarak sunulmaz.</p>
+
+      <div class="card research-block">
+        <h3>Proje kimliği</h3>
+        <p><strong>Proje adı:</strong> Odunpazarı'nın Mekânsal Hafızası: Geleneksel Zanaatların CBS ile Analizi</p>
+        <p><strong>Alt başlık:</strong> Lületaşı Ustaları ve Kaybolmaya Yüz Tutan Zanaatların CBS ile Analizi</p>
+        <p><strong>Ana alan:</strong> Coğrafya · <strong>Tematik alan:</strong> Kültürel Miras / Somut Olmayan Kültürel Miras (başvuru öncesi güncel resmî seçenekler kontrol edilmelidir).</p>
+        <p><strong>Çalışma sahası:</strong> Eskişehir Odunpazarı tarihi çarşı bölgesi, Atlıhan El Sanatları Çarşısı ve güvenilir kaynaklarla doğrulanacak lületaşı çıkarım sahaları.</p>
+        <p><strong>Araştırma yaklaşımı:</strong> CBS mekânsal analizi, sözlü tarih görüşmeleri ve farkındalık anketini bir araya getiren karma yöntem.</p>
+      </div>
+
+      <details class="research-block">
+        <summary>Araştırma problemi, amaç ve alt amaçlar</summary>
+        <p><strong>Problem:</strong> Odunpazarı'nda geleneksel zanaatların üretim mekânları geçmişten günümüze nasıl değişmiştir ve bu değişimde coğrafi, ekonomik ve sosyokültürel koşulların rolü nedir?</p>
+        <p><strong>Amaç:</strong> Lületaşı işçiliği başta olmak üzere geleneksel zanaatların mekânsal değişimini CBS ile incelemek, ustaların deneyimlerini sözlü tarih yöntemiyle değerlendirmek ve gençlerin kültürel mirasa ilişkin coğrafi farkındalığını belirlemek.</p>
+        <h4>Alt amaçlar</h4>
+        <ul>
+          <li>Lületaşı çıkarım sahaları ile üretim mekânlarının ilişkisini incelemek.</li>
+          <li>Tarihsel ve güncel atölye dağılımlarını karşılaştırmak.</li>
+          <li>Atölyelerin üretim, satış ve diğer işlevlerindeki değişimleri belirlemek.</li>
+          <li>Zanaatkârların mesleğin sürdürülebilirliği hakkındaki görüşlerini analiz etmek.</li>
+          <li>Gençlerin lületaşının coğrafi kökenine ilişkin farkındalığını ölçmek.</li>
+          <li>Bulguları doğrulanmış veri ve kaynaklarıyla dijital haritada sunmak.</li>
+        </ul>
+      </details>
+
+      <details class="research-block">
+        <summary>Araştırma soruları ve sınanacak hipotezler</summary>
+        <h4>Araştırma soruları</h4>
+        <ol>
+          <li>Geleneksel zanaat atölyelerinin mekânsal dağılımı nasıl değişmiştir?</li>
+          <li>Lületaşı kaynak sahaları ile üretim atölyeleri arasında nasıl bir ilişki vardır?</li>
+          <li>Turizm ve ticari dönüşüm atölyelerin konumlarını nasıl etkilemiştir?</li>
+          <li>Ustalar hammaddeye erişim ve çırak yetiştirme sorunlarını nasıl değerlendirmektedir?</li>
+          <li>Gençlerin lületaşının coğrafi kökenine ilişkin farkındalık düzeyi nedir?</li>
+        </ol>
+        <h4>Hipotezler — gerçek verilerle değerlendirilmek üzere</h4>
+        <ul>
+          <li><strong>H1:</strong> Hammaddeye erişim güçlükleri ile atölyelerin mekânsal değişimi arasında ilişki bulunabilir.</li>
+          <li><strong>H2:</strong> Turizmin yoğun olduğu bölgelerde geleneksel üretim mekânlarının işlevleri değişmiş olabilir.</li>
+          <li><strong>H3:</strong> Gençlerin lületaşını Eskişehir simgesi olarak tanıma düzeyi ile çıkarım sahalarını bilme düzeyi farklılaşabilir.</li>
+        </ul>
+        <p class="research-callout">Bunlar araştırma önermeleridir; hiçbir hipotez bu sitede doğrulanmış sonuç olarak sunulmamaktadır.</p>
+      </details>
+
+      <details class="research-block">
+        <summary>Yöntem, örneklem ve incelenecek değişkenler</summary>
+        <p>Yönergede <strong>yakınsayan paralel karma yöntem</strong> önerilir. Tarihsel ve güncel atölye konumları QGIS'te karşılaştırılır; zanaatkârlarla yarı yapılandırılmış sözlü tarih görüşmeleri ve gençler/yerel halkla farkındalık anketi yürütülür.</p>
+        <p><strong>Örneklem notu:</strong> Kaynak yönergede 12 zanaatkâr ve 180 anket katılımcısı sayıları geçmektedir. Bunların gerçekleşmiş katılım mı yoksa planlanan örneklem mi olduğu araştırma ekibince teyit edilmeden sonuç veya tamamlanmış çalışma sayısı olarak kullanılamaz.</p>
+        <p>Bu deneysel bir çalışma değildir; zorunlu deney veya kontrol grubu yoktur. Mekânsal karşılaştırmalarda aynı çalışma sınırı ve tutarlı sınıflandırma ölçütleri kullanılmalıdır.</p>
+        <h4>İzlenecek değişkenler</h4>
+        <ul>
+          <li>Zanaat türü; atölyenin geçmiş ve güncel konumu.</li>
+          <li>Atölyenin üretim, satış veya hizmet işlevi ve işlev değişimi.</li>
+          <li>Hammadde temin koşulları; meslekte çalışma süresi; çırak yetiştirme durumu.</li>
+          <li>Anket katılımcılarının yaş grubu ve coğrafi köken farkındalığı.</li>
+        </ul>
+      </details>
+
+      <details class="research-block">
+        <summary>Veri toplama araçları ve saha süreci</summary>
+        <h4>Mekânsal kayıt ve arşiv formu</h4>
+        <p>Atölye adı veya anonim kodu, zanaat türü, konum, faaliyet durumu ve işlev değişimi kaydedilir. Tarihsel fotoğraf, belge, adres kaydı ve harita için kaynak belirtilir; eski konum belirsizliği ayrıca yazılır.</p>
+        <h4>Yarı yapılandırılmış usta görüşmesi</h4>
+        <p>Yönerge, kaynak rapordaki yedi soruluk formu temel almayı; mesleğe başlama, atölye konumu, hammadde temini, turizm, çıraklık ve mesleğin geleceğini ele almayı önerir. Yalnızca gönüllü ve izinli görüşme verileri arşivlenebilir.</p>
+        <h4>Farkındalık anketi</h4>
+        <p>Lületaşının coğrafi kökenini bilme, geleneksel atölyeleri tanıma ve kültürel dönüşümü değerlendirme konuları ele alınır. Kişisel kimlik bilgileri yayımlanmaz; anket sonuçları ancak gerçekten toplanıp kontrol edildiğinde gösterilir.</p>
+        <h4>Önerilen çalışma sırası</h4>
+        <ol>
+          <li>Literatür ve Odunpazarı'nın tarihsel zanaat yapısını araştırma.</li>
+          <li>Gerekli izin ve onamları alma; arşiv kayıtlarını kaynaklarıyla inceleme.</li>
+          <li>Güncel atölyeleri saha gözlemiyle belirleme ve konumları kaydetme.</li>
+          <li>Lületaşı kaynak sahalarını güvenilir haritalardan inceleme; ocaklarda fiziksel inceleme yapmama.</li>
+          <li>Gönüllü usta görüşmelerini ve farkındalık anketini yürütme.</li>
+          <li>Görüşme verilerini anonimleştirme; mekânsal verileri QGIS'te düzenleme.</li>
+          <li>Geçmiş ve güncel mekân kullanımını karşılaştırma; analizleri ve dijital ürünü kontrol etme.</li>
+          <li>Gerçek bulguları TÜBİTAK raporuna aktarma.</li>
+        </ol>
+      </details>
+
+      <details class="research-block">
+        <summary>Veri analizi ve raporlanabilecek görseller</summary>
+        <ul>
+          <li><strong>Mekânsal analiz:</strong> Geçmiş ve güncel atölye konumları, üretim/satış/hizmet dağılımları ve sokak ölçeğinde yoğunlaşma karşılaştırılır.</li>
+          <li><strong>Nitel analiz:</strong> Görüşmeler hammadde erişimi, üretim maliyetleri, turizm ve ticari dönüşüm, atölye yer değişikliği, çırak yetiştirme ve kültürel mirasın sürdürülebilirliği temalarında incelenebilir.</li>
+          <li><strong>Nicel analiz:</strong> Anket yanıtları frekans ve yüzde olarak hesaplanır. Veri uygunsa yaş grupları karşılaştırılır; bu verilerden tek başına nedensellik sonucu çıkarılmaz.</li>
+        </ul>
+        <h4>Doğrulanmış veriler hazır olduğunda üretilebilecek görseller</h4>
+        <ul>
+          <li>Tarihsel ve güncel atölye dağılım haritası; çıkarım sahaları ile atölye konumlarını gösteren harita.</li>
+          <li>Zanaat türlerine göre atölye sayıları ve üretimden satışa dönüşen mekânlar.</li>
+          <li>Görüşme temaları ile katılımcıların coğrafi köken bilgisi.</li>
+          <li>Yaş gruplarına göre farkındalık oranları.</li>
+        </ul>
+        <h4>Raporlanırken açıklanması gereken olası sınırlılıklar</h4>
+        <ul>
+          <li>Tarihsel arşiv kayıtlarının eksikliği ve eski atölye konumlarının belirsizliği.</li>
+          <li>Gerçekleşen örneklem büyüklüğü ve katılımcı gruplarının kapsamı.</li>
+          <li>Konum/veri doğrulama ve paylaşım izinleri nedeniyle oluşabilecek kapsam sınırlamaları.</li>
+        </ul>
+      </details>
+
+      <details class="research-block">
+        <summary>Dijital ürün kapsamı ve sorumluluklar</summary>
+        <p><strong>Hedef dijital ürün:</strong> Odunpazarı Hafıza Atlası — etkileşimli kültürel miras ve mekânsal dönüşüm platformu.</p>
+        <ol>
+          <li>Etkileşimli harita: doğrulanmış atölye ve kaynak sahası verileri.</li>
+          <li>Tarihsel karşılaştırma: eski ve güncel atölye dağılımları.</li>
+          <li>Zanaat bilgi kartları: lületaşı işçiliği, bakırcılık, kalaycılık ve keçecilik.</li>
+          <li>Sözlü tarih arşivi: paylaşım izni bulunan anonim anlatı ve görseller.</li>
+          <li>Mekânsal dönüşüm paneli: üretim, satış ve hizmet işlevlerinin değişimi.</li>
+          <li>Kültürel miras rotası: doğrulanmış duraklardan eğitim amaçlı rota.</li>
+          <li>QR bilgi sistemi: seçilen yerlerin dijital bilgi kartlarına erişim; resmî sertifika değildir.</li>
+          <li>Araştırma analiz paneli: anonim anket sonuçları ve CBS verilerinin görselleştirilmesi.</li>
+        </ol>
+        <p><strong>Danışman öğretmen:</strong> Literatür, saha çalışması, izinler, görüşmeler, anket, QGIS analizi, verilerin doğrulanması, dijital ürün testleri ve TÜBİTAK raporundan sorumludur.</p>
+        <p><strong>Danışman öğretmenin sağlayacağı içerikler:</strong> Doğrulanmış atölye konumları ve tarihsel kayıtlar; zanaat açıklamaları; görüşme analizleri; paylaşım izni bulunan görseller; anonim anket sonuçları ve harita kaynak bilgileri.</p>
+        <p><strong>DK Akademi / dijital ürün geliştiricisi:</strong> Web atlası, harita arayüzü, karşılaştırma ekranları, zanaat kartları, QR sistemi ve veri görselleştirme bileşenlerini geliştirir. Platform tamamlandığında konum ve içerik doğruluğunu danışman öğretmen test etmelidir.</p>
+        <p class="research-callout">QR sistemi tanıtım bağlantısı sağlar; resmî coğrafi işaret sertifikasyonu veya ürün doğrulama belgesi yerine geçmez.</p>
+        <h4>Veriye dayalı değerlendirilebilecek öneriler</h4>
+        <ul>
+          <li>Geleneksel üretim atölyelerinin korunmasına yönelik mekânsal öneriler.</li>
+          <li>Kültürel miras rotaları ve izinli sözlü tarih kayıtlarının dijital arşivlenmesi.</li>
+          <li>Mesleki eğitim kurumları ile ustalar arasında iş birlikleri.</li>
+          <li>QR kodlu tanıtım noktaları ve CBS haritalarının yerel kültür kurumlarıyla paylaşımı.</li>
+        </ul>
+      </details>
+
+      <details class="research-block">
+        <summary>Literatür, rapor takvimi ve teslim çerçevesi</summary>
+        <h4>Literatür taraması başlıkları</h4>
+        <ul>
+          <li>Eskişehir lületaşının coğrafi kökeni ve sepiyolit özellikleri; madencilik ve geleneksel işçilik.</li>
+          <li>Odunpazarı'nın tarihsel kent dokusu ve somut olmayan kültürel miras.</li>
+          <li>Bakırcılık, kalaycılık ve keçecilik gibi geleneksel meslekler; usta-çırak ilişkisi.</li>
+          <li>Turizm, kentsel mekân dönüşümü, kültürel miras araştırmalarında CBS ve sözlü tarih.</li>
+        </ul>
+        <p>Akademik yayınlar Google Scholar, DergiPark, TR Dizin ve ilgili kurum arşivlerinden doğrulanmalı; kaynakça APA biçiminde hazırlanmalıdır.</p>
+        <h4>Takvim teyidi gerekli</h4>
+        <p>Yönergede çalışma takvimi için Aralık 2026–Nisan 2027 dönemi belirtilirken ayrıca raporun Aralık ayının ilk haftasına kadar tamamlanması ifadesi yer alır; ay çizelgesi de Nisan–Ocak aralığı sunar. Bu tarihler birbiriyle tutarlı olmadığından yarışmanın resmî takvimi ve danışman öğretmenin gerçek çalışma kayıtlarıyla teyit edilmelidir. Bu sitede hiçbir faaliyet tamamlanmış olarak işaretlenmemiştir.</p>
+        <p>Resmî rapor; 150–250 kelimelik özet, en fazla beş anahtar kelime, amaç, giriş, yöntem, gerçek bulgular, sonuç ve tartışma, öneriler, APA kaynakça ve gerekli ekleri içermelidir. Dijital ürün test sonuçları ve ekran görüntüleri aynı rapora eklenebilir.</p>
+      </details>
+    </section>
+
+    <section id="sozlu-tarih">
+      <h2>4. Sözlü Tarih Arşivi</h2>
+      <p class="section-sub">Arşiv, yalnızca gönüllü katılımcıların paylaşım izni alınmış ve anonimleştirilmiş görüşmeleri hazır olduğunda yayımlanacaktır.</p>
+      <div class="grid-2">
+        <div class="card">
+          <span class="status-label">Arşiv kaydı henüz yok</span>
+          <div class="data-state">Bu projeye ait yayımlanabilir görüşme kaydı, alıntı, ses veya fotoğraf dosyası henüz sağlanmadı. Bu nedenle arşiv boş gösteriliyor; örnek kişi/anlatı eklenmemiştir.</div>
+          <h3 style="margin:16px 0 8px;">Arşiv kaydı için gerekenler</h3>
+          <ul>
+            <li>Anonim katılımcı kodu ve zanaat türü.</li>
+            <li>Görüşme özeti veya izin kapsamındaki kısa alıntı.</li>
+            <li>Hammadde, turizm, atölye değişimi, çıraklık veya sürdürülebilirlik teması.</li>
+            <li>Paylaşım izni durumu; ses ve fotoğraf için ayrı izin kontrolü.</li>
+            <li>Konum paylaşım izni yoksa mahalle/sokak gibi hassas olmayan düzeyde konum.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Görüşme soru taslağı</h3>
+          <p class="meta">Aşağıdaki sorular, yönergede sayılan temalardan hazırlanmış taslaktır; kaynak rapordaki EK-1 formunun birebir metni değildir. Saha öncesi danışman öğretmen gözden geçirmeli ve onam sürecini tamamlamalıdır.</p>
+          <ol class="question-list">
+            <li>Mesleğe nasıl ve ne zaman başladınız?</li>
+            <li>Atölyenizin yeri veya kullanım biçimi zaman içinde değişti mi? Değiştiyse nasıl?</li>
+            <li>Hammaddeyi nasıl temin ediyorsunuz; temin sürecinde hangi güçlükler var?</li>
+            <li>Turizm ve çarşıdaki ticari değişim üretim ya da satış biçiminizi etkiledi mi?</li>
+            <li>Çırak yetiştirme ve mesleği genç kuşaklara aktarma konusunda neler yaşıyorsunuz?</li>
+            <li>Üretim maliyetleri ve atölyenin devamlılığı açısından öne çıkan konular nelerdir?</li>
+            <li>Bu zanaatın geleceği ve kültürel miras olarak korunması için ne önerirsiniz?</li>
+          </ol>
+        </div>
+      </div>
+      <div class="card" id="storyList" style="margin-top:16px;" hidden></div>
+    </section>
+
+    <section id="anket">
+      <h2>5. Farkındalık Anketi</h2>
+      <p class="section-sub">Anket bulguları ancak izin/onam süreçleri tamamlanıp gerçek yanıtlar toplandıktan sonra yayımlanır.</p>
+      <div class="grid-2">
+        <div class="card">
+          <span class="status-label">Yanıt verisi henüz eklenmedi</span>
+          <div class="data-state">Yönergede 180 katılımcı sayısı geçmektedir; örneklem hedefi mi yoksa gerçekleşmiş katılım mı olduğu teyit edilmelidir. Bu sitede anket yanıtı veya oran bulunmuyor.</div>
+          <h3 style="margin:16px 0 8px;">Anket kapsamı</h3>
+          <ul>
+            <li>Lületaşının coğrafi kökenini bilme.</li>
+            <li>Geleneksel zanaat ve atölyeleri tanıma.</li>
+            <li>Kültürel ve mekânsal dönüşümü değerlendirme.</li>
+            <li>Yaş gruplarına göre farkındalığı, yeterli veri oluşursa karşılaştırma.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Örnek soru çerçevesi</h3>
+          <p class="meta">Bunlar ölçme aracı taslağıdır; resmî EK-2 soruları değildir. Uygulamadan önce danışman öğretmen tarafından gözden geçirilmeli, gerekli izin ve veli onamı alınmalıdır.</p>
+          <ol class="question-list">
+            <li>Lületaşının coğrafi kökeni hakkında ne biliyorsunuz?</li>
+            <li>Lületaşının çıkarıldığı bölgeyi harita üzerinde gösterebilir misiniz? (Bilmiyorum seçeneği sunulmalı.)</li>
+            <li>Odunpazarı'nda hangi geleneksel zanaatları veya atölyeleri tanıyorsunuz?</li>
+            <li>Bir zanaat mekânının üretim mi, satış mı yaptığını nasıl ayırt edersiniz?</li>
+            <li>Bu zanaatların sürdürülmesine katkı sağlayabilecek etkenler sizce nelerdir?</li>
+          </ol>
+          <p style="margin-top:12px;">Yanıtlar anonim toplanmalı; kimlik bilgisi istenmemeli ve sonuçlar sayı/yüzde olarak raporlanmalıdır.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="analiz">
+      <h2>6. Mekânsal Dönüşüm ve Araştırma Analiz Paneli</h2>
+      <p class="section-sub">Bu panelin görsel alanları hazırdır; veriler henüz olmadığı için grafikler sonuç göstermez.</p>
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-bottom:10px;">Planlanan: Atölye İşlev Dağılımı</h3>
+          <canvas id="fnChart" width="520" height="240" role="img" aria-label="Doğrulanmış atölye verisi bekleniyor"></canvas>
+          <p class="meta">Gereken veri: tarihsel/güncel atölye kaydı, zanaat türü ve doğrulanmış işlev sınıfı.</p>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:10px;">Planlanan: Görüşme Tema Dağılımı</h3>
+          <canvas id="themeChart" width="420" height="240" role="img" aria-label="İzinli görüşme verisi bekleniyor"></canvas>
+          <p class="meta">Gereken veri: izinli görüşme çözümlemeleri ve tutarlı tema kodlaması.</p>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px;">
+        <h3>Planlanan anket özeti</h3>
+        <p class="data-state">Gerçek, anonim anket yanıtları sağlandığında frekans/yüzde ve uygun olması durumunda yaş grubu karşılaştırmaları burada gösterilebilir. Şu an raporlanacak sonuç yoktur.</p>
+      </div>
+    </section>
+
+    <section id="rota">
+      <h2>7. Kültürel Miras Rotası</h2>
+      <p class="section-sub">Aşağıdaki iki nokta yalnızca başlangıç amaçlı kamusal harita referansıdır; doğrulanmış zanaat durağı veya saha ekibince onaylanmış yürüyüş rotası değildir.</p>
+      <div class="card route-list">
+        <div class="route-step">
+          <span class="step-num">1</span>
+          <div><strong>Atlıhan El Sanatları Çarşısı</strong><br />Kamusal OSM referansı; lületaşı ve el sanatları hakkında sahada ayrıca doğrulanacak bağlam noktası. <a href="https://www.openstreetmap.org/node/11958098969" target="_blank" rel="noopener noreferrer">Harita kaydı</a></div>
+        </div>
+        <div class="route-step">
+          <span class="step-num">2</span>
+          <div><strong>Odunpazarı Evleri (OSM kaydı)</strong><br />Tarihî kent dokusu için kamusal referans; zanaat atölyesi kaydı değildir. <a href="https://www.openstreetmap.org/node/5298913021" target="_blank" rel="noopener noreferrer">Harita kaydı</a></div>
+        </div>
+        <p class="meta">Nihai rota, danışman öğretmenin saha doğrulaması, erişilebilirlik ve paylaşım izinleri kontrolünden sonra belirlenmelidir.</p>
+      </div>
+    </section>
+
+    <section id="etik">
+      <h2>8. Proje Künyesi, Etik ve Doğrulama Notları</h2>
+      <div class="card">
+        <p><strong>Ana Alan:</strong> Coğrafya &nbsp;|&nbsp; <strong>Tematik Alan:</strong> Kültürel Miras / Somut Olmayan Kültürel Miras</p>
+        <p style="margin-top:8px; color:var(--muted);">
+          Tüm görüşmeler gönüllülük ve anonimleştirme ilkesine tabidir; özel mülk konumları izinsiz yayımlanmaz.
+          QGIS katman kaynakları, APA kaynakça ve yapay zekâ kullanım beyanı resmî TÜBİTAK Word raporuna işlenir.
+        </p>
+        <h3 style="margin-top:16px;">Etik kontrol listesi</h3>
+        <ul>
+          <li>Gerekli araştırma izinleri alınmalı; katılım gönüllülük esasına dayanmalıdır.</li>
+          <li>18 yaş altındaki katılımcılar için gerekli veli onamı alınmalıdır.</li>
+          <li>Ses ve fotoğraf kayıtları yalnızca izin kapsamında kullanılmalı; kişisel bilgiler anonimleştirilmelidir.</li>
+          <li>Özel mülk konumları izinsiz yayımlanmamalı; tarihsel koordinat belirsizlikleri açıklanmalıdır.</li>
+          <li>Öğrenciler tehlikeli maden sahalarına götürülmemelidir.</li>
+          <li>Gerçekleşmemiş görüşme veya anket sonucu üretilmemeli; grafikler doğrulanmış veriye dayanmalıdır.</li>
+          <li>Yapay zekâ kullanım beyanı, kullanılan araçları ve gerçek kullanım kapsamını doğru açıklamalı; içerikler araştırmacılarca doğrulanmalıdır.</li>
+        </ul>
+        <p style="margin-top:12px;"><strong>Bu prototipte yapay zekâ kullanımı:</strong> Web arayüzü ve bu bilgilendirme metinlerinin hazırlanmasında yapay zekâ destekli kodlama/yazım desteği kullanılmıştır. Bu beyan, araştırma raporundaki resmî beyanın yerine geçmez; araştırmacılar gerçek kullanım kapsamını ve insan doğrulamasını kendi raporlarında açıklamalıdır.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Odunpazarı Hafıza Atlası — Araştırma planı ve dijital ürün prototipi (TÜBİTAK 2204-A)
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const points = [
+      { id: "osm-atlihan", kind: "reference", title: "Atlıhan El Sanatları Çarşısı", lat: 39.7633885, lon: 30.5236530, source: "https://www.openstreetmap.org/node/11958098969", note: "OpenStreetMap'te kamusal kültürel referans noktası olarak kayıtlıdır; bu işaret araştırma atölyesi kaydı değildir." },
+      { id: "osm-odunpazari-houses", kind: "reference", title: "Odunpazarı Evleri (OSM kaydı)", lat: 39.7651092, lon: 30.5242218, source: "https://www.openstreetmap.org/node/5298913021", note: "OpenStreetMap'te turistik referans noktası olarak kayıtlıdır; bu işaret araştırma atölyesi kaydı değildir." }
+    ];
+    const stories = [];
+
+    let selectedId = null;
+
+    const mapCanvas = document.getElementById("mapCanvas");
+    const detailBox = document.getElementById("detailBox");
+    const map = L.map(mapCanvas).setView([39.7645, 30.5239], 16);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+    const markerIcon = L.divIcon({ className: "", html: '<div class="map-marker"></div>', iconSize: [18, 18], iconAnchor: [9, 9] });
+    points.forEach(point => {
+      L.marker([point.lat, point.lon], { icon: markerIcon })
+        .addTo(map)
+        .bindPopup(`<strong>${point.title}</strong><br>${point.note}<br><a href="${point.source}" target="_blank" rel="noopener noreferrer">OpenStreetMap kaydını aç</a>`);
+    });
+
+    function renderMap() {
+      const filtered = points.filter(p =>
+        p.kind === "reference"
+      );
+
+      const current = filtered.find(p => p.id === selectedId) || filtered[0];
+      if (current) {
+        selectedId = current.id;
+        renderDetail(current);
+      } else {
+        detailBox.innerHTML = `<h3>Bu filtrede nokta yok</h3><p class="meta">Araştırma atölyesi verileri henüz doğrulanıp eklenmedi.</p>`;
+      }
+    }
+
+    function renderDetail(p) {
+      detailBox.innerHTML = `
+        <h3>${p.title}</h3>
+        <p class="meta">Kamusal referans noktası • OpenStreetMap</p>
+        <p>${p.note}</p>
+        <p class="map-source"><a href="${p.source}" target="_blank" rel="noopener noreferrer">OpenStreetMap kaydını aç</a></p>
+      `;
+    }
+
+    function renderStories() {
+      const list = document.getElementById("storyList");
+      list.hidden = stories.length === 0;
+      list.innerHTML = stories.length ? stories.map(s => `
+        <div class="story-item">
+          <strong>${s.code}</strong> <span class="meta">(${s.theme})</span>
+          <p>${s.text}</p>
+        </div>
+      `).join("") : '<p class="meta">İzinli görüşme verisi henüz eklenmedi. Bu alanda örnek veya uydurma anlatı kullanılmamaktadır.</p>';
+    }
+
+    function drawBarChart(canvasId, labels, seriesA, seriesB, colorA, colorB) {
+      const c = document.getElementById(canvasId);
+      const ctx = c.getContext("2d");
+      const w = c.width, h = c.height;
+      ctx.clearRect(0, 0, w, h);
+
+      if (!labels.length || !seriesA.length) {
+        ctx.fillStyle = "#5a6570";
+        ctx.font = "14px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText("Doğrulanmış veri bekleniyor", w / 2, h / 2);
+        ctx.textAlign = "start";
+        return;
+      }
+
+      const maxVal = Math.max(...seriesA, ...(seriesB || [0]), 10);
+      const padL = 36, padB = 34, padT = 18;
+      const plotW = w - padL - 16;
+      const plotH = h - padT - padB;
+      const groupW = plotW / labels.length;
+
+      ctx.strokeStyle = "#cfc6b6";
+      ctx.beginPath();
+      ctx.moveTo(padL, padT);
+      ctx.lineTo(padL, h - padB);
+      ctx.lineTo(w - 12, h - padB);
+      ctx.stroke();
+
+      labels.forEach((lbl, i) => {
+        const x0 = padL + i * groupW + groupW * 0.18;
+        const barW = seriesB ? groupW * 0.28 : groupW * 0.52;
+
+        const hA = (seriesA[i] / maxVal) * plotH;
+        ctx.fillStyle = colorA;
+        ctx.fillRect(x0, h - padB - hA, barW, hA);
+
+        if (seriesB) {
+          const hB = (seriesB[i] / maxVal) * plotH;
+          ctx.fillStyle = colorB;
+          ctx.fillRect(x0 + barW + 4, h - padB - hB, barW, hB);
+        }
+
+        ctx.fillStyle = "#4b5560";
+        ctx.font = "11px system-ui";
+        ctx.fillText(lbl, x0, h - 14);
+      });
+    }
+
+    renderMap();
+    renderStories();
+    drawBarChart("fnChart", [], [], [], "#56305f", "#800080");
+    drawBarChart("themeChart", [], [], null, "#800080");
+  </script>
+</body>
+</html>
